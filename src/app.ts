@@ -170,7 +170,7 @@ app.get("/events/public", async (req, res) => {
                 LEFT JOIN published_events pe
                  ON pe.event_id = e.event_id
                      AND pe.platform = 'airhorn_calendar'
-                 WHERE e.start_datetime >= NOW()
+                 WHERE e.start_datetime >= NOW() - INTERVAL '1 day'
                    AND e.deleted_at IS NULL
                    AND EXISTS (
                      SELECT 1
