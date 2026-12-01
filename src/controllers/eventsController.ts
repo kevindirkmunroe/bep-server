@@ -404,7 +404,8 @@ export const getUserEvents = async( req: Request, resp: Response) => {
                     '[]'
                 ) AS platforms,
 
-            (o.payment_completed_at IS NOT NULL) AS is_locked
+            (o.payment_completed_at IS NOT NULL) AS is_locked,
+            o.promote_selection
 
         FROM events e
 
@@ -419,7 +420,8 @@ export const getUserEvents = async( req: Request, resp: Response) => {
 
         GROUP BY
             e.event_id,
-            o.payment_completed_at
+            o.payment_completed_at,
+            o.promote_selection
 
         ORDER BY e.start_datetime DESC;
     `
