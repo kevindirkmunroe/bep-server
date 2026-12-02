@@ -174,10 +174,10 @@ export const createOneEvent = async (userId: string, event: any, client: PoolCli
     }
     // Special case: Airhorn Calendar is automatically published.
     await client.query(`
-                        INSERT INTO published_events (event_id, platform, status, tracking_code)
-                        VALUES ($1, 'airhorn_calendar', 'submitted', nextval('tracking_code_seq'));
+                        INSERT INTO published_events (event_id, platform, status, tracking_code, published_url, external_url)
+                        VALUES ($1, 'airhorn_calendar', 'submitted', nextval('tracking_code_seq'), 'https://calendar.airhorn.events', $2);
                 `,
-        [event_id]
+        [event_id, website]
     );
 
     return event_id;
