@@ -302,6 +302,20 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
     }
 }
 
+export const setCalendarVisibility = async(req: Request, resp: Response)=> {
+    const eventId = req.params.eventId;
+    const {isHiddenFromCalendar} = req.body;
+
+    try{
+        const result = await pool.query(`UPDATE events
+           SET hidden_from_calendar = $1 WHERE event_id = $2`, [isHiddenFromCalendar, eventId]);
+        resp.status(200).json({result: "success"});
+    }catch(err){
+        console.error(err);
+        resp.status(500).json({ error: "Failed to update Calendar visible state" });
+    }
+}
+
 export const updateUserEvent = async( req: Request, resp: Response) => {
     const eventId = req.params.eventId;
     const fields = req.body;
@@ -389,7 +403,7 @@ export const getUserEvents = async( req: Request, resp: Response) => {
             e.category,
             e.zip,
             e.imported_from,
-
+            e.hidden_from_calendar,
             COALESCE(
                     json_agg(
                             json_build_object(

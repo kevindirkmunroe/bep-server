@@ -12,6 +12,7 @@ import {
     importUserEventFromFacebook,
     importUserEventFromEventbrite,
     getS3UploadUrl,
+    setCalendarVisibility,
 } from "./controllers/eventsController";
 
 import {
@@ -172,6 +173,7 @@ app.get("/events/public", async (req, res) => {
                      AND pe.platform = 'airhorn_calendar'
                  WHERE e.start_datetime >= NOW() - INTERVAL '1 day'
                    AND e.deleted_at IS NULL
+                   AND e.hidden_from_calendar = FALSE
                    AND EXISTS (
                      SELECT 1
                      FROM promote_orders o
@@ -229,6 +231,8 @@ app.patch("/events/:eventId/platforms/:platform", requireAuth, updatePublishedEv
 app.get("/events/:eventId/platforms/:platform", requireAuth, getPublishedEvent);
 app.get("/events/:eventId", requireAuth, getPublishedEventPlatforms);
 app.post("/events/upload-url", requireAuth, getS3UploadUrl);
+app.patch("/events/:eventId/calendar-visibility", requireAuth, setCalendarVisibility);
+
 app.get("/r/:trackingCode", getEventURLFromTrackingCode);
 app.get("/r/:trackingCode/count", getEventClickCount);
 
