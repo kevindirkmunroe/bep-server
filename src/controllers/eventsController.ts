@@ -261,7 +261,7 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
                 deleted_at
             FROM events
             WHERE event_id = $1
-            RETURNING event_id;
+            RETURNING event_id, website;
             `,
             [eventId]
             ,
@@ -289,6 +289,14 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
                 [start_date, cloneId]
             )
         }
+
+        // Special case: Airhorn Calendar is automatically published.
+        await client.query(`
+                        INSERT INTO published_events (event_id, platform, status, tracking_code, published_url, external_url)
+                        VALUES ($1, 'airhorn_calendar', 'submitted', nextval('tracking_code_seq'), 'https://calendar.airhorn.events', $2);
+                `,
+            [result.rows[0].event_id, result.rows[0].website]
+        );
 
         await client.query("COMMIT");
 
