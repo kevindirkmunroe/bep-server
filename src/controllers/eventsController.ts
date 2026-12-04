@@ -261,7 +261,7 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
                 deleted_at
             FROM events
             WHERE event_id = $1
-            RETURNING event_id, website;
+            RETURNING event_id, website
             `,
             [eventId]
             ,
@@ -271,13 +271,14 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
             resp.status(400).json({error: "Event was not cloned."});
         }
         const cloneId = result.rows[0].event_id;
+        const website = result.rows[0].website;
 
         for (const platform of SUPPORTED_PLATFORMS) {
             await client.query(`
                         INSERT INTO published_events (event_id, platform, status, tracking_code, external_url)
-                        VALUES ($1, $2, 'not_started', nextval('tracking_code_seq'), result.rows[0].website);
+                        VALUES ($1, $2, 'not_started', nextval('tracking_code_seq'), $3)
                 `,
-                [cloneId, platform]
+                [cloneId, platform, website]
             );
         }
 
@@ -295,7 +296,7 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
                         INSERT INTO published_events (event_id, platform, status, tracking_code, published_url, external_url)
                         VALUES ($1, 'airhorn_calendar', 'submitted', nextval('tracking_code_seq'), 'https://calendar.airhorn.events', $2);
                 `,
-            [result.rows[0].event_id, result.rows[0].website]
+            [cloneId, website]
         );
 
         await client.query("COMMIT");
