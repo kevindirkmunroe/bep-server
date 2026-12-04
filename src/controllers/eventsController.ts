@@ -274,8 +274,8 @@ export const cloneUserEvent = async( req: Request, resp: Response) => {
 
         for (const platform of SUPPORTED_PLATFORMS) {
             await client.query(`
-                        INSERT INTO published_events (event_id, platform, status)
-                        VALUES ($1, $2, 'not_started');
+                        INSERT INTO published_events (event_id, platform, status, tracking_code, external_url)
+                        VALUES ($1, $2, 'not_started', nextval('tracking_code_seq'), result.rows[0].website);
                 `,
                 [cloneId, platform]
             );
