@@ -114,7 +114,7 @@ export const getPlatformClicks = async (req: Request, resp: Response) => {
         if(user_id){
             result = await pool.query(window? PLATFORM_CLICKS_BY_USER_30_DAYS : PLATFORM_CLICKS_BY_USER, [user_id]);
         }else{
-            result = await pool.query(window ? ALL_PLATFORM_CLICKS: ALL_PLATFORM_CLICKS_30_DAYS);
+            result = await pool.query(window ? ALL_PLATFORM_CLICKS_30_DAYS: ALL_PLATFORM_CLICKS);
         }
 
         resp.json(result.rows[0].json_agg);
@@ -155,7 +155,7 @@ const EVENT_CLICKS_BY_USER_30_DAYS = `
         COUNT(c.click_id) AS clicks
     FROM events e
       JOIN published_events pe on e.event_id = pe.event_id
-    LEFT JOIN tracking_clicks c
+    JOIN tracking_clicks c
        ON c.published_event_id = pe.published_event_id
            AND c.clicked_at >= NOW() - INTERVAL '30 days'
     WHERE e.user_id = $1
@@ -175,7 +175,7 @@ const ALL_EVENT_CLICKS = `
         COUNT(c.click_id) AS clicks
     FROM events e
       JOIN published_events pe on e.event_id = pe.event_id
-    LEFT JOIN tracking_clicks c
+    JOIN tracking_clicks c
         ON c.published_event_id = pe.published_event_id
     GROUP BY
         e.event_id,
