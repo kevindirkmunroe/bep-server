@@ -146,6 +146,19 @@ checkpointer.setup();
 app.get("/users/me", checkUserLoggedIn);
 app.post("/users/logout", logoutUser);
 
+app.get(`/events/public/:eventId`, async (req, res) => {
+
+    const {eventId} = req.params;
+
+    const result = await pool.query(`
+            SELECT *
+            FROM events
+            WHERE event_id = $1
+            AND hidden_from_calendar = FALSE`, [eventId]);
+    res.json({ data: result.rows[0] });
+    }
+);
+
 // Endpoint for localbuzz-events-feed
 app.get("/events/public", async (req, res) => {
     const result = await pool.query(`
