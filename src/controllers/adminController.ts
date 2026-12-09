@@ -21,6 +21,65 @@ export const getInviteRequests = async (req: Request, resp: Response) => {
     }
 }
 
+export const getDailyClicks = async (req: Request, resp: Response ) => {
+
+    const {window} = req.query;
+    try{
+
+        const result = await pool.query(`
+            WITH params AS (
+                SELECT
+                    (NOW() AT TIME ZONE 'America/Los_Angeles')::DATE AS today
+            ),
+                 date_range AS (
+                     SELECT generate_series(
+                                    CASE
+                                        WHEN $1::INTEGER IS NULL THEN (
+                SELECT MIN(
+                    (clicked_at AT TIME ZONE 'America/Los_Angeles')::DATE
+                )
+                FROM tracking_clicks
+            )
+            ELSE today - ($1::INTEGER - 1)
+                                        END,
+                                    today,
+                                    INTERVAL '1 day'
+                                )::DATE AS day
+            FROM params
+                ),
+                daily_clicks AS (
+            SELECT
+                (clicked_at AT TIME ZONE 'America/Los_Angeles')::DATE AS day,
+                COUNT(*)::INTEGER AS clicks
+            FROM tracking_clicks
+                CROSS JOIN params
+            WHERE (
+                $1::INTEGER IS NULL
+               OR clicked_at >= (
+                (today - ($1::INTEGER - 1))::TIMESTAMP
+                AT TIME ZONE 'America/Los_Angeles'
+                )
+                )
+            GROUP BY day
+                )
+            SELECT
+                TO_CHAR(d.day, 'YYYY-MM-DD') AS day,
+    COALESCE(c.clicks, 0) AS clicks
+            FROM date_range d
+                LEFT JOIN daily_clicks c ON d.day = c.day
+            ORDER BY d.day ASC;
+        `, [window]);
+
+        resp.json(result.rows);
+
+    }catch(err){
+        console.error(err);
+        resp.status(500).json({
+            error: "Unable to get daily clicks"
+        });
+    }
+}
+
 const ALL_PLATFORM_CLICKS = `
             select json_agg(t) from 
               ( SELECT
