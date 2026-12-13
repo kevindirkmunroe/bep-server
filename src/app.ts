@@ -79,7 +79,7 @@ import {
     getProOrders,
     updateFulfillmentLog,
     getEventClickTotals,
-    getDailyClicks
+    getDailyClicks, getProOrdersCount
 } from "./controllers/adminController";
 import {
     createUserEventsBulk,
@@ -270,6 +270,7 @@ app.get("/admin/analytics/event-clicks", requireAuth, getEventClickTotals);
 app.get("/admin/analytics/daily-clicks", requireAuth, getDailyClicks)
 app.get("/admin/invite-requests", requireAuth, getInviteRequests);
 app.get("/admin/pro-orders", requireAuth, getProOrders);
+app.get("/admin/pro-orders/count", requireAuth, getProOrdersCount);
 app.put("/admin/fulfill-order", requireAuth, fulfillProOrder);
 app.put("/admin/update-fulfillment-log", requireAuth, updateFulfillmentLog);
 

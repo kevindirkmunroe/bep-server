@@ -295,6 +295,7 @@ export const getProOrders = async (req: Request, resp: Response) => {
                      left join users u on u.user_id = e.user_id
             WHERE o.promote_selection  = 'PRO'
             AND e.deleted_at is NULL
+            AND e.start_datetime >= NOW()
             ORDER BY o.created_at ASC
         `);
         resp.json(result.rows);
@@ -304,6 +305,28 @@ export const getProOrders = async (req: Request, resp: Response) => {
         console.error(error);
         resp.status(500).json({
             error: "Unable to retrieve PRO orders"
+        });
+    }
+}
+
+export const getProOrdersCount = async (req: Request, resp: Response) => {
+    try {
+        const result = await pool.query(`
+            SELECT count(o.*)
+            FROM promote_orders o
+                     JOIN events e on e.event_id = o.event_id
+            WHERE o.promote_selection  = 'PRO'
+              AND o.order_fulfilled_at is NULL
+              AND e.deleted_at is NULL
+              AND e.start_datetime >= NOW()
+        `);
+        resp.json(result.rows[0]);
+
+    } catch (error) {
+
+        console.error(error);
+        resp.status(500).json({
+            error: "Unable to retrieve PRO orders count"
         });
     }
 }
