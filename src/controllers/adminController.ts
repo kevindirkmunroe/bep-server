@@ -110,7 +110,7 @@ const ALL_PLATFORM_CLICKS_30_DAYS = `
             FROM published_events pe
             LEFT JOIN tracking_clicks tc
                 ON tc.published_event_id = pe.published_event_id
-                    AND tc.clicked_at >= NOW() - INTERVAL '30 days'
+                    AND tc.clicked_at >= NOW() - INTERVAL '31 days'
             GROUP BY pe.platform
             ORDER BY click_count DESC) t;
 `;
@@ -158,7 +158,7 @@ const PLATFORM_CLICKS_BY_USER_30_DAYS = `
                     ON e.event_id = pe.event_id
                 LEFT JOIN tracking_clicks tc
                     ON tc.published_event_id = pe.published_event_id
-                        AND tc.clicked_at >= NOW() - INTERVAL '30 days'
+                        AND tc.clicked_at >= NOW() - INTERVAL '31 days'
                WHERE e.user_id = $1
                 GROUP BY pe.platform
                 ORDER BY click_count DESC) t;
@@ -198,6 +198,7 @@ const EVENT_CLICKS_BY_USER = `
     LEFT JOIN tracking_clicks c
        ON c.published_event_id = pe.published_event_id
     WHERE e.user_id = $1
+      AND pe.date_published >= NOW() - INTERVAL '31 days'
     GROUP BY
         e.event_id,
         e.title,
@@ -217,6 +218,7 @@ const EVENT_CLICKS_BY_USER_30_DAYS = `
     JOIN tracking_clicks c
        ON c.published_event_id = pe.published_event_id
            AND c.clicked_at >= NOW() - INTERVAL '30 days'
+           AND pe.date_published >= NOW() - INTERVAL '31 days'
     WHERE e.user_id = $1
     GROUP BY
         e.event_id,
@@ -255,6 +257,7 @@ const ALL_EVENT_CLICKS_30_DAYS = `
     LEFT JOIN tracking_clicks c
         ON c.published_event_id = pe.published_event_id
             AND c.clicked_at >= NOW() - INTERVAL '30 days'
+            AND pe.date_published >= NOW() - INTERVAL '31 days'
     GROUP BY
         e.event_id,
         e.title,
