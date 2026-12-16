@@ -78,8 +78,8 @@ import {
     getPlatformClicks,
     getProOrders,
     updateFulfillmentLog,
-    getEventClickTotals,
-    getDailyClicks, getProOrdersCount
+    getEventClicksTop10,
+    getDailyClicks, getProOrdersCount, getEventClicksSummaryStats
 } from "./controllers/adminController";
 import {
     createUserEventsBulk,
@@ -265,8 +265,10 @@ if(process.env.APP_MODE_BETA === 'true'){
 
 app.get("/admin/analytics/platform-clicks/:user_id", requireAuth, getPlatformClicks);
 app.get("/admin/analytics/platform-clicks", requireAuth, getPlatformClicks);
-app.get("/admin/analytics/event-clicks/:user_id", requireAuth, getEventClickTotals);
-app.get("/admin/analytics/event-clicks", requireAuth, getEventClickTotals);
+app.get("/admin/analytics/event-clicks/:user_id", requireAuth, getEventClicksTop10);
+app.get("/admin/analytics/event-clicks", requireAuth, getEventClicksTop10);
+app.get("/admin/analytics/event-clicks-summary/:user_id", requireAuth, getEventClicksSummaryStats);
+app.get("/admin/analytics/event-clicks-summary", requireAuth, getEventClicksSummaryStats);
 app.get("/admin/analytics/daily-clicks", requireAuth, getDailyClicks)
 app.get("/admin/invite-requests", requireAuth, getInviteRequests);
 app.get("/admin/pro-orders", requireAuth, getProOrders);

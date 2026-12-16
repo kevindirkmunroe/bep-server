@@ -187,24 +187,33 @@ export const getPlatformClicks = async (req: Request, resp: Response) => {
     }
 }
 
+const EVENT_CLICKS_TRACKING_START_DATE = '2026-10-01';
+
 const EVENT_CLICKS_BY_USER = `
     SELECT
         e.event_id,
         e.title,
         e.start_datetime::date AS event_date,
-        COUNT(c.click_id) AS clicks
+            COUNT(c.click_id) AS clicks
     FROM events e
-      JOIN published_events pe on e.event_id = pe.event_id
-    LEFT JOIN tracking_clicks c
-       ON c.published_event_id = pe.published_event_id
+             JOIN published_events pe
+                  ON e.event_id = pe.event_id
+                      AND pe.tracking_code IS NOT NULL
+             LEFT JOIN tracking_clicks c
+                       ON c.published_event_id = pe.published_event_id
     WHERE e.user_id = $1
-      AND pe.date_published >= NOW() - INTERVAL '31 days'
+      AND e.created_at >= $2
+      AND EXISTS (
+        SELECT 1
+        FROM promote_orders po
+        WHERE po.event_id = e.event_id
+          AND po.payment_completed_at IS NOT NULL
+    )
     GROUP BY
         e.event_id,
         e.title,
         e.start_datetime
     ORDER BY clicks DESC
-    LIMIT 10;
 `;
 
 const EVENT_CLICKS_BY_USER_30_DAYS = `
@@ -212,20 +221,28 @@ const EVENT_CLICKS_BY_USER_30_DAYS = `
         e.event_id,
         e.title,
         e.start_datetime::date AS event_date,
-        COUNT(c.click_id) AS clicks
+            COUNT(c.click_id) AS clicks
     FROM events e
-      JOIN published_events pe on e.event_id = pe.event_id
-    JOIN tracking_clicks c
-       ON c.published_event_id = pe.published_event_id
-           AND c.clicked_at >= NOW() - INTERVAL '30 days'
-           AND pe.date_published >= NOW() - INTERVAL '31 days'
+             JOIN published_events pe
+                  ON e.event_id = pe.event_id
+                      AND pe.tracking_code IS NOT NULL
+                      AND pe.date_published >= NOW() - INTERVAL '30 days'
+        LEFT JOIN tracking_clicks c
+    ON c.published_event_id = pe.published_event_id
+        AND c.clicked_at >= NOW() - INTERVAL '30 days'
     WHERE e.user_id = $1
+      AND e.created_at >= $2
+      AND EXISTS (
+        SELECT 1
+        FROM promote_orders po
+        WHERE po.event_id = e.event_id
+      AND po.payment_completed_at IS NOT NULL
+        )
     GROUP BY
         e.event_id,
         e.title,
         e.start_datetime
     ORDER BY clicks DESC
-    LIMIT 10;
 `;
 
 const ALL_EVENT_CLICKS = `
@@ -233,17 +250,25 @@ const ALL_EVENT_CLICKS = `
         e.event_id,
         e.title,
         e.start_datetime::date AS event_date,
-        COUNT(c.click_id) AS clicks
+            COUNT(c.click_id) AS clicks
     FROM events e
-      JOIN published_events pe on e.event_id = pe.event_id
-    JOIN tracking_clicks c
-        ON c.published_event_id = pe.published_event_id
+             JOIN published_events pe
+                  ON e.event_id = pe.event_id
+                      AND pe.tracking_code IS NOT NULL
+             LEFT JOIN tracking_clicks c
+                       ON c.published_event_id = pe.published_event_id
+    WHERE e.created_at >= $1
+      AND EXISTS (
+        SELECT 1
+        FROM promote_orders po
+        WHERE po.event_id = e.event_id
+          AND po.payment_completed_at IS NOT NULL
+    )
     GROUP BY
         e.event_id,
         e.title,
         e.start_datetime
     ORDER BY clicks DESC
-    LIMIT 10;
 `;
 
 const ALL_EVENT_CLICKS_30_DAYS = `
@@ -251,31 +276,106 @@ const ALL_EVENT_CLICKS_30_DAYS = `
         e.event_id,
         e.title,
         e.start_datetime::date AS event_date,
-        COUNT(c.click_id) AS clicks
+            COUNT(c.click_id) AS clicks
     FROM events e
-      JOIN published_events pe on e.event_id = pe.event_id
-    LEFT JOIN tracking_clicks c
-        ON c.published_event_id = pe.published_event_id
-            AND c.clicked_at >= NOW() - INTERVAL '30 days'
-            AND pe.date_published >= NOW() - INTERVAL '31 days'
+             JOIN published_events pe
+                  ON e.event_id = pe.event_id
+                      AND pe.tracking_code IS NOT NULL
+                      AND pe.date_published >= NOW() - INTERVAL '30 days'
+        LEFT JOIN tracking_clicks c
+    ON c.published_event_id = pe.published_event_id
+        AND c.clicked_at >= NOW() - INTERVAL '30 days'
+    WHERE e.created_at >= $1
+      AND EXISTS (
+        SELECT 1
+        FROM promote_orders po
+        WHERE po.event_id = e.event_id
+      AND po.payment_completed_at IS NOT NULL
+        )
     GROUP BY
         e.event_id,
         e.title,
         e.start_datetime
     ORDER BY clicks DESC
-    LIMIT 10;
 `;
 
-export const getEventClickTotals = async (req: Request, resp: Response) => {
+interface EventClick {
+    event_id: string;
+    title: string;
+    event_date: string;
+    clicks: number;
+}
+
+function getMedianClicks(events: EventClick[]) {
+    console.log(`[adminController] getMedianClicks: events.length=${events?.length}`);
+    if (!events || events.length === 0) return 0;
+
+    // 1. Extract clicks and sort ascending (lowest to highest)
+    const sortedClicks = events
+        .map(event => event.clicks)
+        .sort((a, b) => a - b);
+
+    console.log(`[adminController] sortedClicks.length=${sortedClicks?.length}`);
+
+    // 2. Find the middle index
+    const mid = Math.floor(sortedClicks.length / 2);
+
+    // 3. Return middle value (if odd) or average of two middle values (if even)
+    if (sortedClicks.length % 2 !== 0) {
+        console.log(`[adminController] mid=` + sortedClicks[mid]);
+        return sortedClicks[mid];
+    } else {
+        console.log(`[adminController] sorted clicks=${JSON.stringify(sortedClicks)}`);
+        console.log(`[adminController] mid2=` + sortedClicks[mid -1] + "," +sortedClicks[mid] );
+
+        return (Number(sortedClicks[mid - 1] || 0) + Number(sortedClicks[mid] || 0)) / 2;
+    }
+}
+
+export const getEventClicksSummaryStats = async (req: Request, resp: Response) => {
     const { user_id } = req.params;
     const { window } = req.query;
 
     try {
         let result = null;
         if(user_id){
-            result = await pool.query(window? EVENT_CLICKS_BY_USER_30_DAYS : EVENT_CLICKS_BY_USER, [user_id]);
+            result = await pool.query(window? EVENT_CLICKS_BY_USER_30_DAYS : EVENT_CLICKS_BY_USER,
+                [user_id, EVENT_CLICKS_TRACKING_START_DATE]);
         }else{
-            result = await pool.query(window ? ALL_EVENT_CLICKS_30_DAYS : ALL_EVENT_CLICKS);
+            result = await pool.query(window ? ALL_EVENT_CLICKS_30_DAYS : ALL_EVENT_CLICKS,
+                [EVENT_CLICKS_TRACKING_START_DATE]);
+        }
+
+        const allClicks: EventClick[] = result.rows;
+        const topTenClicks = allClicks.slice(0, 10);
+
+        const avgAllSum = allClicks.reduce((sum, item) => sum + Number(item.clicks || 0), 0 );
+        const avgAll =  avgAllSum / allClicks.length;
+        const avgTopTenSum = topTenClicks.reduce((sum, item) => sum + Number(item.clicks || 0), 0 );
+        const avgTopTen = avgTopTenSum / topTenClicks.length;
+        const medianAll = getMedianClicks(allClicks);
+
+        resp.json({averageClicksTopTen: avgTopTen, averageClicksAll: avgAll, medianClicksAll: medianAll});
+
+    } catch (error) {
+
+        console.error(error);
+        resp.status(500).json({
+            error: "Unable to retrieve clicks"
+        });
+    }
+}
+
+export const getEventClicksTop10 = async (req: Request, resp: Response) => {
+    const { user_id } = req.params;
+    const { window } = req.query;
+
+    try {
+        let result = null;
+        if(user_id){
+            result = await pool.query(window? EVENT_CLICKS_BY_USER_30_DAYS + " LIMIT 10;" : EVENT_CLICKS_BY_USER + " LIMIT 10;", [user_id, EVENT_CLICKS_TRACKING_START_DATE]);
+        }else{
+            result = await pool.query(window ? ALL_EVENT_CLICKS_30_DAYS + " LIMIT 10;" : ALL_EVENT_CLICKS + " LIMIT 10;",  [EVENT_CLICKS_TRACKING_START_DATE]);
         }
 
         resp.json(result.rows);
