@@ -8,7 +8,7 @@ import {scrapeFacebookEvent} from "../data/facebookScraper";
 import {PoolClient} from "pg";
 
 export const SUPPORTED_PLATFORMS = ["funcheapsf", "visitoakland", "sfstation", "indybay", "dothebay",
-    "eastbaymagazine", "eastbaytimes", "patch", "metrosiliconvalley", "sfweekly"];
+    "eastbaymagazine", "eastbaytimes", "patch", "metrosiliconvalley", "sfweekly", "diablomagazine"];
 
 const {
     AWS_REGION,
