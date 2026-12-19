@@ -199,6 +199,7 @@ const EVENT_CLICKS_BY_USER = `
              JOIN published_events pe
                   ON e.event_id = pe.event_id
                       AND pe.tracking_code IS NOT NULL
+                      AND pe.status = 'submitted'
              LEFT JOIN tracking_clicks c
                        ON c.published_event_id = pe.published_event_id
     WHERE e.user_id = $1
@@ -227,6 +228,7 @@ const EVENT_CLICKS_BY_USER_30_DAYS = `
                   ON e.event_id = pe.event_id
                       AND pe.tracking_code IS NOT NULL
                       AND pe.date_published >= NOW() - INTERVAL '30 days'
+                      AND pe.status = 'submitted'
         LEFT JOIN tracking_clicks c
     ON c.published_event_id = pe.published_event_id
         AND c.clicked_at >= NOW() - INTERVAL '30 days'
@@ -255,6 +257,7 @@ const ALL_EVENT_CLICKS = `
              JOIN published_events pe
                   ON e.event_id = pe.event_id
                       AND pe.tracking_code IS NOT NULL
+                      AND pe.status = 'submitted'
              LEFT JOIN tracking_clicks c
                        ON c.published_event_id = pe.published_event_id
     WHERE e.created_at >= $1
@@ -282,6 +285,7 @@ const ALL_EVENT_CLICKS_30_DAYS = `
                   ON e.event_id = pe.event_id
                       AND pe.tracking_code IS NOT NULL
                       AND pe.date_published >= NOW() - INTERVAL '30 days'
+                      AND pe.status = 'submitted'
         LEFT JOIN tracking_clicks c
     ON c.published_event_id = pe.published_event_id
         AND c.clicked_at >= NOW() - INTERVAL '30 days'
