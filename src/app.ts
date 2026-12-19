@@ -106,6 +106,7 @@ const allowedOrigins = [
     "https://localbuzz-events-feed.onrender.com",
     "http://localhost:3000",
     "https://calendar.airhorn.events",
+    "https://airhorn-calendar.onrender.com",
     process.env.FRONTEND_URL,
     "https://bep-ui.onrender.com",
     "https://app.airhorn.events"
